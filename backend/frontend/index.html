@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent OS</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Supercell+Magic&family=Inter:wght@400;500;600&display=swap');
+
+:root {
+  --gold: #f0c040;
+  --gold-dark: #c8960c;
+  --brown-dark: #2a1a0a;
+  --brown-mid: #3d2510;
+  --brown-light: #5c3a1a;
+  --green-grass: #4a7c2f;
+  --green-light: #6aaa42;
+  --stone: #8a7a6a;
+  --stone-light: #b0a090;
+  --sky: #87ceeb;
+  --sky-dark: #5ba0d0;
+  --red-hp: #e03030;
+  --blue-hp: #3080e0;
+  --purple: #8b5cf6;
+  --teal: #2dd4bf;
+  --orange: #f97316;
+  --font-game: 'Inter', sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #1a0f05;
+  color: #f0e8d0;
+  font-family: var(--font-game);
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+/* TOP BAR */
+.topbar {
+  background: linear-gradient(180deg, #3d2510 0%, #2a1a0a 100%);
+  border-bottom: 3px solid var(--gold-dark);
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  position: relative;
+  z-index: 100;
+}
+.topbar-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--gold);
+  text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.conn-badge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(0,0,0,0.4);
+  border: 1px solid #444;
+  border-radius: 20px;
+  padding: 4px 10px;
+  font-size: 11px;
+}
+.conn-dot { width: 7px; height: 7px; border-radius: 50%; background: #ef4444; }
+.conn-dot.on { background: #22c55e; animation: blink 2s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+.project-path {
+  font-size: 11px;
+  color: #888;
+  background: rgba(0,0,0,0.3);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-family: monospace;
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* MAIN LAYOUT */
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  height: calc(100vh - 52px);
+}
+
+/* LEFT: VILLAGE */
+.village {
+  background: radial-gradient(ellipse at 50% 30%, #5b8a3a 0%, #3a6020 40%, #2a4a18 100%);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Grass texture */
+.village::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(100,160,60,0.15) 0%, transparent 50%),
+    radial-gradient(circle at 80% 70%, rgba(60,120,30,0.1) 0%, transparent 40%);
+  pointer-events: none;
+}
+
+/* GOAL INPUT */
+.goal-section {
+  position: relative;
+  z-index: 10;
+  padding: 12px 16px;
+  background: linear-gradient(180deg, rgba(42,26,10,0.95) 0%, rgba(42,26,10,0.7) 100%);
+  border-bottom: 2px solid var(--gold-dark);
+}
+.goal-row {
+  display: flex;
+  gap: 8px;
+}
+.goal-input {
+  flex: 1;
+  background: rgba(0,0,0,0.5);
+  border: 2px solid var(--brown-light);
+  border-radius: 10px;
+  padding: 10px 14px;
+  color: #f0e8d0;
+  font-size: 13px;
+  font-family: var(--font-game);
+  outline: none;
+  transition: border-color 0.2s;
+}
+.goal-input:focus { border-color: var(--gold); }
+.goal-input::placeholder { color: #666; }
+
+.run-btn {
+  background: linear-gradient(180deg, #f0c040 0%, #c8960c 100%);
+  color: #2a1a0a;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 20px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 3px solid #a07008;
+  transition: all 0.1s;
+  white-space: nowrap;
+}
+.run-btn:hover { filter: brightness(1.1); }
+.run-btn:active { transform: translateY(2px); border-bottom-width: 1px; }
+.run-btn:disabled { background: linear-gradient(180deg, #555 0%, #333 100%); color: #888; border-bottom-color: #222; cursor: not-allowed; }
+
+/* AGENT BUILDINGS */
+.buildings {
+  flex: 1;
+  position: relative;
+  padding: 20px;
+}
+
+.building {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  transition: transform 0.2s;
+  user-select: none;
+}
+.building:hover { transform: scale(1.05); }
+
+/* Building positions */
+#b-orchestrator { top: 20px; left: 50%; transform: translateX(-50%); }
+#b-frontend { top: 120px; left: 60px; }
+#b-backend { top: 120px; right: 60px; }
+#b-database { bottom: 80px; left: 80px; }
+#b-testing { bottom: 80px; right: 80px; }
+#b-cmdexec { bottom: 60px; left: 50%; transform: translateX(-50%); }
+
+/* Avatar (the building tower) */
+.avatar-wrap {
+  position: relative;
+  width: 70px;
+  height: 70px;
+}
+.avatar-emoji {
+  font-size: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 70px;
+  height: 70px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #3d2510 0%, #2a1a0a 100%);
+  border: 3px solid var(--stone);
+  box-shadow: 0 4px 0 #1a0f05, 0 6px 12px rgba(0,0,0,0.5);
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+
+/* State animations on avatar */
+.building.working .avatar-emoji {
+  border-color: var(--gold);
+  box-shadow: 0 4px 0 #1a0f05, 0 0 20px rgba(240,192,64,0.5);
+  animation: working-pulse 1s ease-in-out infinite;
+}
+@keyframes working-pulse {
+  0%,100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+.building.done .avatar-emoji {
+  border-color: #22c55e;
+  box-shadow: 0 4px 0 #1a0f05, 0 0 20px rgba(34,197,94,0.5);
+}
+
+/* Walking animation when working */
+.building.working .avatar-emoji::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0; right: 0;
+  height: 3px;
+  background: var(--gold);
+  animation: walk-bar 1s linear infinite;
+}
+@keyframes walk-bar {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+/* HP bar */
+.hp-bar {
+  width: 70px;
+  height: 7px;
+  background: #111;
+  border-radius: 4px;
+  margin-top: 4px;
+  border: 1px solid #333;
+  overflow: hidden;
+}
+.hp-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: #22c55e;
+  width: 100%;
+  transition: width 0.5s, background 0.3s;
+}
+.building.working .hp-fill {
+  background: var(--gold);
+  animation: hp-drain 3s ease-in-out infinite alternate;
+}
+@keyframes hp-drain { from { width: 100%; } to { width: 40%; } }
+.building.done .hp-fill { background: #22c55e; width: 100%; }
+
+/* Name tag */
+.agent-name-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: #f0e8d0;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+  margin-top: 4px;
+  text-align: center;
+  white-space: nowrap;
+  background: rgba(0,0,0,0.5);
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+
+/* Task bubble */
+.task-bubble {
+  position: absolute;
+  top: -52px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,0.85);
+  border: 1px solid var(--gold-dark);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 10px;
+  color: var(--gold);
+  white-space: nowrap;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.task-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 3px solid transparent;
+  border-top-color: var(--gold-dark);
+}
+.building.working .task-bubble { opacity: 1; }
+
+/* Sparks when working */
+.spark {
+  position: absolute;
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--gold);
+  pointer-events: none;
+  animation: spark-fly 0.8s ease-out forwards;
+}
+@keyframes spark-fly {
+  0% { transform: translate(0,0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+}
+
+/* Handoff arrow animation */
+.handoff-arrow {
+  position: absolute;
+  pointer-events: none;
+  z-index: 50;
+}
+.handoff-dot {
+  width: 10px; height: 10px;
+  background: var(--gold);
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--gold);
+  position: absolute;
+  animation: travel 1.5s ease-in-out forwards;
+}
+@keyframes travel {
+  0% { transform: scale(0); opacity: 0; }
+  20% { transform: scale(1); opacity: 1; }
+  80% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0); opacity: 0; }
+}
+
+/* RIGHT PANEL */
+.right-panel {
+  background: #1a0f05;
+  border-left: 3px solid var(--gold-dark);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* TABS */
+.tabs {
+  display: flex;
+  background: #2a1a0a;
+  border-bottom: 2px solid var(--gold-dark);
+  flex-shrink: 0;
+}
+.tab {
+  flex: 1;
+  padding: 10px 4px;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+  color: #888;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  transition: all 0.2s;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.tab:hover { color: #ccc; }
+.tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+/* PANEL CONTENT */
+.panel-content { flex: 1; overflow: hidden; position: relative; }
+.panel-section { display: none; height: 100%; flex-direction: column; }
+.panel-section.active { display: flex; }
+
+/* STREAM LOG */
+.stream-log {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  font-family: monospace;
+  font-size: 11px;
+  line-height: 1.7;
+}
+.stream-log::-webkit-scrollbar { width: 4px; }
+.stream-log::-webkit-scrollbar-thumb { background: #3d2510; border-radius: 4px; }
+
+.log-line {
+  display: flex;
+  gap: 6px;
+  padding: 1px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+.log-time { color: #444; min-width: 55px; flex-shrink: 0; }
+.log-agent-tag {
+  min-width: 80px;
+  flex-shrink: 0;
+  font-weight: 600;
+  padding: 0 4px;
+  border-radius: 3px;
+  text-align: center;
+}
+.log-agent-tag.orchestrator { background: #3d1a00; color: var(--gold); }
+.log-agent-tag.frontend { background: #1a1a3d; color: #8b78ff; }
+.log-agent-tag.backend { background: #1a3d1a; color: #22c55e; }
+.log-agent-tag.database { background: #2d1a3d; color: #c084fc; }
+.log-agent-tag.testing { background: #3d1a1a; color: #f87171; }
+.log-agent-tag.system { background: #1a1a1a; color: #888; }
+
+.log-text { color: #ccc; flex: 1; word-break: break-all; }
+.log-text.stream { color: #aaa; }
+.log-text.err { color: #f87171; }
+.log-text.cmd { color: #22c55e; }
+.log-text.handoff { color: var(--gold); }
+.log-text.memory { color: #c084fc; }
+
+/* FILE EXPLORER */
+.file-explorer { flex: 1; overflow-y: auto; padding: 8px; }
+.file-explorer::-webkit-scrollbar { width: 4px; }
+.file-explorer::-webkit-scrollbar-thumb { background: #3d2510; border-radius: 4px; }
+
+.file-entry {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s;
+  font-size: 11px;
+  font-family: monospace;
+}
+.file-entry:hover { background: rgba(240,192,64,0.1); }
+.file-entry.new-flash { animation: file-flash 1.5s ease-out; }
+@keyframes file-flash {
+  0% { background: rgba(240,192,64,0.4); }
+  100% { background: transparent; }
+}
+.file-icon { font-size: 13px; flex-shrink: 0; }
+.file-name { color: #c0a070; flex: 1; }
+.file-size { color: #555; font-size: 10px; }
+
+/* FILE VIEWER */
+.file-viewer {
+  border-top: 1px solid #3d2510;
+  max-height: 200px;
+  overflow-y: auto;
+  background: #0d0700;
+  padding: 8px;
+}
+.file-viewer pre {
+  font-family: monospace;
+  font-size: 10px;
+  color: #8a8;
+  white-space: pre-wrap;
+  word-break: break-all;
+  line-height: 1.6;
+}
+.file-viewer-header {
+  padding: 4px 8px;
+  font-size: 10px;
+  color: var(--gold);
+  border-bottom: 1px solid #3d2510;
+  font-family: monospace;
+  display: flex;
+  justify-content: space-between;
+}
+
+/* BULLETIN */
+.bulletin-list { flex: 1; overflow-y: auto; padding: 10px; }
+.bulletin-card {
+  background: #2a1a0a;
+  border: 1px solid #3d2510;
+  border-left: 3px solid var(--gold);
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 8px;
+  animation: slide-in 0.3s ease-out;
+}
+@keyframes slide-in { from { transform: translateX(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+.bulletin-from { font-size: 10px; color: var(--gold); margin-bottom: 4px; font-weight: 600; }
+.bulletin-text { font-size: 12px; color: #c0a070; line-height: 1.4; }
+.bulletin-status { font-size: 10px; color: #555; margin-top: 4px; }
+.bulletin-status.done { color: #22c55e; }
+
+/* EMPTY STATES */
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: #444;
+  font-size: 12px;
+}
+.empty-state .empty-icon { font-size: 32px; margin-bottom: 8px; }
+
+/* ACTIVE TASK FOOTER */
+.active-tasks-bar {
+  background: #2a1a0a;
+  border-top: 2px solid var(--gold-dark);
+  padding: 8px 12px;
+  font-size: 11px;
+  color: #888;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.task-pill {
+  background: rgba(240,192,64,0.15);
+  border: 1px solid var(--gold-dark);
+  border-radius: 12px;
+  padding: 2px 8px;
+  font-size: 10px;
+  color: var(--gold);
+  animation: pill-pulse 1.5s ease-in-out infinite;
+}
+@keyframes pill-pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+
+/* DONE BANNER */
+.done-banner {
+  position: fixed;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, #1a4a1a, #0d2d0d);
+  border: 2px solid #22c55e;
+  border-radius: 12px;
+  padding: 12px 24px;
+  color: #22c55e;
+  font-size: 14px;
+  font-weight: 600;
+  z-index: 200;
+  display: none;
+  animation: banner-drop 0.4s ease-out;
+  box-shadow: 0 4px 20px rgba(34,197,94,0.3);
+}
+@keyframes banner-drop { from { transform: translateX(-50%) translateY(-20px); opacity: 0; } to { transform: translateX(-50%) translateY(0); opacity: 1; } }
+
+/* TOOLTIP overlay for buildings */
+.building-tooltip {
+  position: absolute;
+  background: rgba(0,0,0,0.9);
+  border: 1px solid var(--gold-dark);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 11px;
+  color: #f0e8d0;
+  pointer-events: none;
+  z-index: 100;
+  max-width: 220px;
+  display: none;
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-title">⚔️ Agent OS</div>
+  <div class="conn-badge">
+    <div class="conn-dot" id="conn-dot"></div>
+    <span id="conn-label">Connecting...</span>
+  </div>
+  <div class="project-path" id="project-path">~/agent-project</div>
+</div>
+
+<div class="layout">
+
+  <!-- LEFT: VILLAGE -->
+  <div class="village">
+    <div class="goal-section">
+      <div class="goal-row">
+        <input class="goal-input" id="goal-input" placeholder="Give the company a goal... e.g. Build login page with JWT auth" />
+        <button class="run-btn" id="run-btn" onclick="submitGoal()">⚔️ Deploy</button>
+      </div>
+    </div>
+
+    <div class="buildings" id="village-buildings">
+
+      <!-- Orchestrator / Town Hall -->
+      <div class="building" id="b-orchestrator">
+        <div class="avatar-wrap">
+          <div class="task-bubble" id="task-orchestrator">Waiting...</div>
+          <div class="avatar-emoji">🏰</div>
+        </div>
+        <div class="hp-bar"><div class="hp-fill" id="hp-orchestrator"></div></div>
+        <div class="agent-name-tag">Company Mayor</div>
+      </div>
+
+      <!-- Frontend -->
+      <div class="building" id="b-frontend" onclick="selectAgent('frontend')">
+        <div class="avatar-wrap">
+          <div class="task-bubble" id="task-frontend">Idle</div>
+          <div class="avatar-emoji">🎨</div>
+        </div>
+        <div class="hp-bar"><div class="hp-fill" id="hp-frontend"></div></div>
+        <div class="agent-name-tag">Frontend</div>
+      </div>
+
+      <!-- Backend -->
+      <div class="building" id="b-backend" onclick="selectAgent('backend')">
+        <div class="avatar-wrap">
+          <div class="task-bubble" id="task-backend">Idle</div>
+          <div class="avatar-emoji">⚙️</div>
+        </div>
+        <div class="hp-bar"><div class="hp-fill" id="hp-backend"></div></div>
+        <div class="agent-name-tag">Backend</div>
+      </div>
+
+      <!-- Database -->
+      <div class="building" id="b-database" onclick="selectAgent('database')">
+        <div class="avatar-wrap">
+          <div class="task-bubble" id="task-database">Idle</div>
+          <div class="avatar-emoji">🗄️</div>
+        </div>
+        <div class="hp-bar"><div class="hp-fill" id="hp-database"></div></div>
+        <div class="agent-name-tag">Database</div>
+      </div>
+
+      <!-- Testing -->
+      <div class="building" id="b-testing" onclick="selectAgent('testing')">
+        <div class="avatar-wrap">
+          <div class="task-bubble" id="task-testing">Idle</div>
+          <div class="avatar-emoji">🧪</div>
+        </div>
+        <div class="hp-bar"><div class="hp-fill" id="hp-testing"></div></div>
+        <div class="agent-name-tag">Testing</div>
+      </div>
+
+      <!-- Command Exec Agent -->
+      <div class="building" id="b-cmdexec">
+        <div class="avatar-wrap">
+          <div class="task-bubble" id="task-cmdexec">Ready</div>
+          <div class="avatar-emoji">⚡</div>
+        </div>
+        <div class="hp-bar"><div class="hp-fill" id="hp-cmdexec"></div></div>
+        <div class="agent-name-tag">Cmd Exec</div>
+      </div>
+
+    </div>
+
+    <div class="active-tasks-bar" id="active-tasks-bar">
+      <span style="color:#555">No active tasks</span>
+    </div>
+  </div>
+
+  <!-- RIGHT: PANEL -->
+  <div class="right-panel">
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('logs')">📜 Live</div>
+      <div class="tab" onclick="switchTab('files')">📁 Files</div>
+      <div class="tab" onclick="switchTab('bulletin')">📨 Handoffs</div>
+    </div>
+
+    <div class="panel-content">
+
+      <!-- LOGS -->
+      <div class="panel-section active" id="tab-logs">
+        <div class="stream-log" id="log-list"></div>
+      </div>
+
+      <!-- FILES -->
+      <div class="panel-section" id="tab-files">
+        <div class="file-explorer" id="file-list">
+          <div class="empty-state"><div class="empty-icon">📁</div>Files will appear as agents create them</div>
+        </div>
+        <div id="file-viewer-wrap" style="display:none">
+          <div class="file-viewer-header">
+            <span id="viewer-filename">-</span>
+            <span onclick="closeViewer()" style="cursor:pointer;color:#888">✕</span>
+          </div>
+          <div class="file-viewer"><pre id="viewer-content"></pre></div>
+        </div>
+      </div>
+
+      <!-- BULLETIN -->
+      <div class="panel-section" id="tab-bulletin">
+        <div class="bulletin-list" id="bulletin-list">
+          <div class="empty-state"><div class="empty-icon">📨</div>Agent handoffs will appear here</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="done-banner" id="done-banner">✅ All agents completed the goal!</div>
+
+<script>
+let ws = null;
+let logs = [];
+let files = {};
+let bulletins = [];
+let activeAgents = new Set();
+
+// ─── WEBSOCKET ───────────────────────────────────────────────
+function connect() {
+  ws = new WebSocket('ws://localhost:8000/ws');
+  ws.onopen = () => {
+    document.getElementById('conn-dot').classList.add('on');
+    document.getElementById('conn-label').textContent = 'Online';
+    addLog('system', 'system', '🟢 Connected to Multi-Agent OS');
+    loadFiles();
+  };
+  ws.onclose = () => {
+    document.getElementById('conn-dot').classList.remove('on');
+    document.getElementById('conn-label').textContent = 'Offline';
+    addLog('system', 'system', '🔴 Disconnected — retrying in 3s...');
+    setTimeout(connect, 3000);
+  };
+  ws.onerror = () => {};
+  ws.onmessage = e => handleMsg(JSON.parse(e.data));
+}
+
+function handleMsg(msg) {
+  switch(msg.type) {
+    case 'connected':
+      addLog('system', 'system', msg.message);
+      break;
+    case 'project_path':
+      document.getElementById('project-path').textContent = msg.path;
+      break;
+    case 'agent_state':
+      updateAgentState(msg.agent, msg.state, msg.task);
+      break;
+    case 'stream':
+      addLog(msg.is_err ? 'err' : 'stream', msg.agent, msg.text);
+      break;
+    case 'log':
+      addLog('log', msg.agent, msg.message);
+      break;
+    case 'command':
+      addLog('cmd', msg.agent, `$ ${msg.cmd} → [${msg.result}] ${msg.output ? msg.output.slice(0,80) : ''}`);
+      flashCmdExec();
+      break;
+    case 'handoff':
+      addLog('handoff', msg.from, `→ ${msg.to}: ${msg.content}`);
+      addBulletin(msg);
+      animateHandoff(msg.from, msg.to);
+      break;
+    case 'file_created':
+      onFileCreated(msg.path, msg.size);
+      addLog('log', 'system', `📄 Created: ${msg.path} (${formatSize(msg.size)})`);
+      break;
+    case 'file_changed':
+      onFileChanged(msg.path, msg.size);
+      break;
+    case 'folder_snapshot':
+      onFolderSnapshot(msg.files);
+      break;
+    case 'goal_complete':
+      showDoneBanner();
+      break;
+  }
+}
+
+// ─── AGENT STATE ─────────────────────────────────────────────
+function updateAgentState(agent, state, task) {
+  const building = document.getElementById('b-' + agent);
+  const taskEl = document.getElementById('task-' + agent);
+  if (!building) return;
+
+  building.className = 'building ' + state;
+  if (taskEl) taskEl.textContent = task || 'Idle';
+
+  if (state === 'working') {
+    activeAgents.add(agent);
+    spawnSparks(building);
+  } else {
+    activeAgents.delete(agent);
+  }
+  updateActiveTasksBar();
+}
+
+function spawnSparks(building) {
+  if (!building.classList.contains('working')) return;
+  for (let i = 0; i < 3; i++) {
+    setTimeout(() => {
+      if (!building.classList.contains('working')) return;
+      const spark = document.createElement('div');
+      spark.className = 'spark';
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 20 + Math.random() * 20;
+      spark.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+      spark.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+      spark.style.left = (25 + Math.random() * 20) + 'px';
+      spark.style.top = (25 + Math.random() * 20) + 'px';
+      const wrap = building.querySelector('.avatar-wrap');
+      wrap.appendChild(spark);
+      setTimeout(() => spark.remove(), 800);
+    }, i * 200);
+  }
+  setTimeout(() => spawnSparks(building), 600);
+}
+
+function updateActiveTasksBar() {
+  const bar = document.getElementById('active-tasks-bar');
+  if (activeAgents.size === 0) {
+    bar.innerHTML = '<span style="color:#555">No active tasks</span>';
+    return;
+  }
+  bar.innerHTML = [...activeAgents].map(a =>
+    `<div class="task-pill">⚡ ${a}</div>`
+  ).join('');
+}
+
+function flashCmdExec() {
+  const b = document.getElementById('b-cmdexec');
+  b.classList.add('working');
+  setTimeout(() => b.classList.remove('working'), 1500);
+}
+
+// ─── HANDOFF ANIMATION ───────────────────────────────────────
+function animateHandoff(from, to) {
+  const fromEl = document.getElementById('b-' + from);
+  const toEl = document.getElementById('b-' + to);
+  if (!fromEl || !toEl) return;
+  const container = document.getElementById('village-buildings');
+  const cr = container.getBoundingClientRect();
+  const fr = fromEl.getBoundingClientRect();
+  const tr = toEl.getBoundingClientRect();
+  const dot = document.createElement('div');
+  dot.className = 'handoff-dot';
+  dot.style.left = (fr.left - cr.left + 35) + 'px';
+  dot.style.top = (fr.top - cr.top + 35) + 'px';
+  const dx = (tr.left - cr.left + 35) - (fr.left - cr.left + 35);
+  const dy = (tr.top - cr.top + 35) - (fr.top - cr.top + 35);
+  dot.style.transition = 'left 1.5s ease-in-out, top 1.5s ease-in-out';
+  container.appendChild(dot);
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      dot.style.left = (fr.left - cr.left + 35 + dx) + 'px';
+      dot.style.top = (fr.top - cr.top + 35 + dy) + 'px';
+    });
+  });
+  setTimeout(() => dot.remove(), 1600);
+}
+
+// ─── LOGS ─────────────────────────────────────────────────────
+function addLog(type, agent, text) {
+  if (!text || !text.trim()) return;
+  const now = new Date();
+  const time = now.toTimeString().slice(0,8);
+  logs.unshift({ type, agent, text, time });
+  if (logs.length > 500) logs.pop();
+  renderLogs();
+}
+
+function renderLogs() {
+  const el = document.getElementById('log-list');
+  const wasAtTop = el.scrollTop < 10;
+  el.innerHTML = logs.slice(0, 200).map(l => `
+    <div class="log-line">
+      <span class="log-time">${l.time}</span>
+      <span class="log-agent-tag ${l.agent}">${l.agent}</span>
+      <span class="log-text ${l.type}">${escHtml(l.text)}</span>
+    </div>
+  `).join('');
+  if (wasAtTop) el.scrollTop = 0;
+}
+
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;');
+}
+
+// ─── FILES ────────────────────────────────────────────────────
+async function loadFiles() {
+  try {
+    const res = await fetch('http://localhost:8000/files');
+    const list = await res.json();
+    list.forEach(f => { files[f.path] = f.size; });
+    renderFiles();
+  } catch(e) {}
+}
+
+function onFileCreated(path, size) {
+  files[path] = size;
+  renderFiles();
+  // flash the new file
+  setTimeout(() => {
+    const el = document.querySelector(`[data-path="${CSS.escape(path)}"]`);
+    if (el) el.classList.add('new-flash');
+  }, 100);
+  // auto-switch to files tab
+  switchTab('files');
+}
+
+function onFileChanged(path, size) {
+  files[path] = size;
+  renderFiles();
+}
+
+function onFolderSnapshot(fileList) {
+  fileList.forEach(f => { files[f.path] = f.size; });
+  renderFiles();
+}
+
+function renderFiles() {
+  const el = document.getElementById('file-list');
+  const paths = Object.keys(files).sort();
+  if (paths.length === 0) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">📁</div>Files will appear as agents create them</div>';
+    return;
+  }
+  el.innerHTML = paths.map(p => `
+    <div class="file-entry" data-path="${escHtml(p)}" onclick="viewFile('${escHtml(p)}')">
+      <span class="file-icon">${fileIcon(p)}</span>
+      <span class="file-name">${escHtml(p)}</span>
+      <span class="file-size">${formatSize(files[p])}</span>
+    </div>
+  `).join('');
+}
+
+function fileIcon(path) {
+  if (path.endsWith('.js') || path.endsWith('.ts')) return '🟨';
+  if (path.endsWith('.py')) return '🐍';
+  if (path.endsWith('.html')) return '🌐';
+  if (path.endsWith('.css')) return '🎨';
+  if (path.endsWith('.json')) return '📋';
+  if (path.endsWith('.md')) return '📝';
+  if (path.endsWith('.sql')) return '🗄️';
+  if (path.endsWith('.sh')) return '⚙️';
+  return '📄';
+}
+
+function formatSize(bytes) {
+  if (!bytes) return '0B';
+  if (bytes < 1024) return bytes + 'B';
+  return (bytes / 1024).toFixed(1) + 'KB';
+}
+
+async function viewFile(path) {
+  document.getElementById('viewer-filename').textContent = path;
+  document.getElementById('viewer-content').textContent = 'Loading...';
+  document.getElementById('file-viewer-wrap').style.display = 'block';
+  try {
+    const res = await fetch(`http://localhost:8000/file-content?path=${encodeURIComponent(path)}`);
+    const data = await res.json();
+    document.getElementById('viewer-content').textContent = data.content || data.error || '';
+  } catch(e) {
+    document.getElementById('viewer-content').textContent = 'Could not read file';
+  }
+}
+
+function closeViewer() {
+  document.getElementById('file-viewer-wrap').style.display = 'none';
+}
+
+// ─── BULLETIN ─────────────────────────────────────────────────
+function addBulletin(msg) {
+  bulletins.unshift(msg);
+  renderBulletin();
+}
+
+function renderBulletin() {
+  const el = document.getElementById('bulletin-list');
+  if (bulletins.length === 0) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">📨</div>Agent handoffs will appear here</div>';
+    return;
+  }
+  el.innerHTML = bulletins.map(b => `
+    <div class="bulletin-card">
+      <div class="bulletin-from">📨 ${b.from} → ${b.to}</div>
+      <div class="bulletin-text">${escHtml(b.content)}</div>
+    </div>
+  `).join('');
+}
+
+// ─── TABS ─────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', ['logs','files','bulletin'][i] === tab);
+  });
+  document.querySelectorAll('.panel-section').forEach((s, i) => {
+    s.classList.toggle('active', ['tab-logs','tab-files','tab-bulletin'][i] === `tab-${tab}`);
+  });
+}
+
+// ─── GOAL SUBMIT ──────────────────────────────────────────────
+async function submitGoal() {
+  const input = document.getElementById('goal-input');
+  const btn = document.getElementById('run-btn');
+  const goal = input.value.trim();
+  if (!goal) return;
+
+  btn.disabled = true;
+  btn.textContent = '⏳ Running...';
+  input.value = '';
+  hideDoneBanner();
+  switchTab('logs');
+
+  try {
+    await fetch('http://localhost:8000/goal', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({goal})
+    });
+  } catch(e) {
+    addLog('err', 'system', '❌ Cannot reach backend. Make sure main.py is running on port 8000.');
+  }
+
+  setTimeout(() => {
+    btn.disabled = false;
+    btn.textContent = '⚔️ Deploy';
+  }, 5000);
+}
+
+// ─── DONE BANNER ──────────────────────────────────────────────
+function showDoneBanner() {
+  const b = document.getElementById('done-banner');
+  b.style.display = 'block';
+  setTimeout(hideDoneBanner, 5000);
+}
+function hideDoneBanner() {
+  document.getElementById('done-banner').style.display = 'none';
+}
+
+// ─── AGENT SELECT ─────────────────────────────────────────────
+function selectAgent(agent) {
+  // filter logs to this agent — future feature placeholder
+}
+
+// ─── KEYBOARD ─────────────────────────────────────────────────
+document.getElementById('goal-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') submitGoal();
+});
+
+// ─── INIT ─────────────────────────────────────────────────────
+connect();
+</script>
+</body>
+</html>
